@@ -1,0 +1,92 @@
+import Banner from '/public/assets/blog/data-fetching-in-nextjs/banner.jpg';
+import { ContentLayout } from '@components/layout/content-layout';
+import { getContentSlug } from '@lib/mdx';
+
+export const meta = {
+  title: 'AI Agents Are Moving From Chatbots to Coworkers',
+  publishedAt: '2026-12-09',
+  banner: Banner,
+  bannerAlt: 'AI Agents Are Moving From Chatbots to Coworkers',
+  description:
+    'AI agents are shifting from answering questions to doing multi-step work — and the difference comes down to tools, memory, and human oversight.',
+  tags: 'ai, agents, automation'
+};
+
+export const getStaticProps = getContentSlug(
+  'blog',
+  'ai-agents-from-chatbots-to-coworkers'
+);
+
+export default ({ children }) => (
+  <ContentLayout meta={meta}>{children}</ContentLayout>
+);
+
+{/* content start */}
+
+## Introduction
+
+For a long time, the most useful thing an AI model could do was answer a question. You asked, it replied, and the work still belonged to you.
+
+That is changing. The current wave of AI agents does not stop at an answer: it checks a system, drafts a report, opens a ticket, or prepares a summary — and then asks a human to approve it. The job is no longer "chat with a model". It is "give a model a task, with limits, and check its work".
+
+The shift matters most for people in IT operations, support, and governance, where the work is already a chain of small, repeatable steps.
+
+## From Answers to Actions
+
+A chatbot is reactive. An agent is given a goal and a set of tools, and it decides which steps to take.
+
+A simple example: instead of asking "how do I check if this service is down?", you can ask an agent to check the monitoring dashboard, read the recent alerts, and summarise what changed in the last hour. The model is the same kind of model. What changed is the scaffolding around it: access to tools, a way to remember context, and a loop that keeps going until the task is done or it gets stuck.
+
+That loop is the real product. The model alone cannot open your Grafana dashboard or your ticketing system. The agent can, because someone connected it — carefully, and with permissions.
+
+## What Makes an Agent Different
+
+Four things separate a useful agent from a chatbot with extra steps:
+
+**Tools.** An agent needs safe, limited access to real systems: read-only monitoring, search, file access, or a ticketing API. Every tool should have the smallest permission that still lets the job get done.
+
+**Memory.** Good agents remember the context of a task — which server, which incident, which report format — instead of starting from zero on every message. Bad memory is also a risk: stale context leads to confident, wrong actions.
+
+**Planning.** An agent breaks a goal into steps and checks each one. When a step fails, it should stop and report the failure instead of inventing a result.
+
+**Guardrails.** This is the part people skip. An agent should not be able to send an email, delete data, or change a configuration on its own. Destructive actions stay behind a human approval step, and everything it does is logged.
+
+## Where It Actually Helps
+
+The honest use cases are boring, and that is a good sign. Agents are best at work that is frequent, well-defined, and easy to verify:
+
+- Triaging alerts: grouping duplicate incidents, pulling the relevant logs, and drafting a first summary for the on-call engineer.
+- Reporting: collecting numbers from monitoring tools and turning them into a weekly status report in a fixed format.
+- Documentation: drafting runbooks and incident notes from the actual steps taken, so the knowledge does not live in one person's head.
+- First-line support: gathering the facts — account, device, error message, recent changes — before a human takes over.
+
+None of these replace the engineer. They remove the repetitive first hour so the engineer can spend time on the decision that actually needs judgement.
+
+## What Still Breaks
+
+Agents fail in predictable ways, and it helps to name them before adopting one:
+
+- **Hallucinated confidence.** An agent can produce a tidy report that is wrong in one important detail. Verification has to be part of the workflow, not an afterthought.
+- **Too much access.** An agent with broad credentials is a security incident waiting for a prompt. Treat its permissions like a new employee's: minimal at first, expanded only when justified.
+- **Hidden cost.** Every step is a model call, and long loops get expensive. A task that looks free can cost more than doing it by hand if the agent retries too often.
+- **No accountability.** If an agent changes something, someone must be able to answer for it. An audit log is not optional in regulated or audited environments.
+
+## How to Start Small
+
+If you want to try agents in your own work, start with one workflow, not a platform:
+
+1. Pick a task you already do the same way every time, and write the steps down.
+2. Give the agent read-only access first. Let it draft, summarise, and prepare — not execute.
+3. Require human approval for anything that changes a system or contacts a customer.
+4. Keep a log of what the agent did, what it got wrong, and how long it took compared to doing it manually.
+5. Only then decide whether to expand its access.
+
+That discipline is the difference between an agent that helps and an agent that creates a second job: cleaning up after the first one.
+
+## Conclusion
+
+AI agents are not a replacement for experience. They are a new kind of junior teammate: fast, tireless, and wrong in ways that are easy to miss if nobody is checking.
+
+Used with clear limits and human oversight, they take the repetitive work off your plate. Used without limits, they take the accountability off it too — and that is a trade no IT team should make.
+
+Start small, keep a human in the loop, and let the agent earn more access by being right, repeatedly, in the open.

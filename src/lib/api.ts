@@ -83,6 +83,27 @@ export async function getGuestbook(): Promise<Guestbook[]> {
 export type BlogWithViews = Blog & Pick<ContentMeta, 'views'>;
 
 /**
+ * Returns all the blog posts with the views.
+ */
+export async function getAllBlogWithViews(): Promise<BlogWithViews[]> {
+  const posts = await getAllContents('blog');
+
+  const postsPromises = posts.map(async (post) => {
+    const snapshot = await getDoc(doc(contentsCollection, post.slug));
+    // New posts have no Firestore doc yet (it is created by
+    // initializeAllContents on the homepage build), so fall back to 0
+    // instead of crashing on an undefined snapshot.
+    const views = snapshot.data()?.views ?? 0;
+
+    return { ...post, views };
+  });
+
+  const postsWithViews = await Promise.all(postsPromises);
+
+  return postsWithViews;
+}
+
+/**
  * Send email to my email address.
  */
 export async function sendEmail(

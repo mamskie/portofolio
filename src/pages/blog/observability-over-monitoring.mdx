@@ -1,0 +1,80 @@
+import Banner from '/public/assets/blog/custom-layout-in-nextjs/banner.jpg';
+import { ContentLayout } from '@components/layout/content-layout';
+import { getContentSlug } from '@lib/mdx';
+
+export const meta = {
+  title: 'Observability Over Monitoring: Knowing Why, Not Just That Something Broke',
+  publishedAt: '2026-12-09',
+  banner: Banner,
+  bannerAlt: 'Observability Over Monitoring: Knowing Why, Not Just That Something Broke',
+  description:
+    'Dashboards tell you something is red. Observability tells you why — and that difference is what on-call teams actually need.',
+  tags: 'observability, monitoring, devops'
+};
+
+export const getStaticProps = getContentSlug(
+  'blog',
+  'observability-over-monitoring'
+);
+
+export default ({ children }) => (
+  <ContentLayout meta={meta}>{children}</ContentLayout>
+);
+
+{/* content start */}
+
+## Introduction
+
+Every IT team has a dashboard that turns red at 3 a.m. The alert says CPU is high, or a service is down, or error rates doubled. What it rarely says is why.
+
+That gap is the difference between monitoring and observability. Monitoring tells you that something broke. Observability helps you find out why, quickly, with evidence you can act on. As systems get more distributed — more services, more dependencies, more places for a failure to hide — that difference stops being a nice-to-have and becomes the job itself.
+
+## Monitoring Asks "Is It Broken?"
+
+Traditional monitoring is built around known questions. You decide in advance what to measure — CPU, memory, disk, response time — and you set a threshold. When a value crosses it, you get an alert.
+
+This works well for problems you expected. It works badly for problems you did not. A new failure mode has no dashboard yet, and by the time someone builds one, the incident is over and the only record is a chat message that says "it fixed itself".
+
+Monitoring is necessary. It is just not enough on its own anymore.
+
+## Observability Asks "Why?"
+
+Observability is the ability to ask new questions about a system without deploying new instrumentation first. It rests on three kinds of data, and each one answers a different question:
+
+- **Metrics** tell you what is happening over time: request rates, error rates, latency. They are good for spotting a change and for alerting.
+- **Logs** tell you what happened in a specific event: an error message, a failed login, a timeout. They are good for detail, and useless without structure — a wall of free text is not searchable when you are under pressure.
+- **Traces** tell you how a single request moved through your system: which services it touched, where it spent its time, and where it failed. They are the fastest way to find the one slow dependency in a chain of ten.
+
+No single pillar is enough. Metrics without traces tell you that checkout is slow, but not which service made it slow. Logs without a trace ID tell you that something failed, but not which user request it belonged to.
+
+## Alert on Symptoms, Not Causes
+
+One of the most practical changes a team can make is to change what it alerts on. Alerting on CPU at 90 percent produces noise: a busy server is not necessarily a broken service. Alerting on the user-facing symptom — error rate, or latency for a key endpoint — produces fewer, more meaningful pages.
+
+That is where service level indicators and objectives come in. Instead of "alert me when disk is full", the rule becomes "alert me when 99 percent of requests are not completing successfully over ten minutes". The first rule pages you for a condition. The second pages you for an impact.
+
+It also changes the on-call conversation. Instead of starting with "what is the alert?", you start with "who is affected, and how badly?" — which is the question that actually matters at 3 a.m.
+
+## Starting Points That Actually Work
+
+You do not need a new platform to become more observable. A few habits cover most of the value:
+
+1. **One golden signal per service.** For every service you own, track latency, traffic, errors, and saturation. Four numbers, reviewed regularly, beat forty dashboards nobody opens.
+2. **Structured logs with a trace ID.** Log in a consistent format, include a request or trace ID in every entry, and make sure that ID follows the request across services. This one change makes incident investigation dramatically faster.
+3. **A trace for every important journey.** You do not need to trace everything. Trace login, checkout, payment, and the handful of flows your users actually care about.
+4. **Runbooks linked to alerts.** Every alert should point at the first three things to check. If an alert has no runbook, it is a research task, not an alert.
+5. **Review after the incident.** After a real incident, ask what question you could not answer, and add the instrumentation to answer it next time. Observability improves fastest when it is driven by real gaps, not by a shopping list.
+
+## Why This Matters Beyond Engineering
+
+Observability is often sold as a developer tool, but its value shows up in governance and audit too. When a service fails, the question from management is rarely technical: what happened, who was affected, how long did it take, and what changed?
+
+A system that can answer those questions from its own telemetry produces a better incident report, a cleaner audit trail, and a more honest post-mortem. A system that cannot answer them produces a story reconstructed from memory — and memory is the least reliable log you have.
+
+## Conclusion
+
+Monitoring will always have a place. You need to know when something is wrong, and you need a dashboard to see it.
+
+But the trend is clear: as systems grow more complex, the teams that cope best are not the ones with the most dashboards. They are the ones that can ask a new question about a live system and get a trustworthy answer in minutes, not after a deployment.
+
+That is observability. It is less about buying a tool and more about building a habit: instrument the journeys that matter, keep the logs structured, follow the trace, and alert on impact. Do that, and the next 3 a.m. alert comes with an answer attached — not just a red number.
