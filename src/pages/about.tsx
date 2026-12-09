@@ -13,7 +13,6 @@ import {
   SiPhp,
   SiNodedotjs
 } from 'react-icons/si';
-import { getServerSession } from 'next-auth';
 import { useEffect, useState } from 'react';
 import { setTransition } from '@lib/transition';
 import { getPortfolio } from '@lib/portfolio';
@@ -23,8 +22,6 @@ import { Tooltip } from '@components/ui/tooltip';
 import { Button } from '@components/ui/button';
 import { CustomLink } from '@components/link/custom-link';
 import { PortfolioModal } from '@components/admin/portofolio-modal';
-import { authOptions } from './api/auth/[...nextauth]';
-import type { AuthOptions } from 'next-auth';
 import type { IconType } from 'react-icons';
 import type { Portfolio } from '@lib/types/portfolio';
 import type { CustomSession } from '@lib/types/api';
@@ -40,17 +37,17 @@ const tabs: { label: string; value: TabKey }[] = [
 // export default function About(): JSX.Element {
 type AboutProps = {
   portfolio: Portfolio[];
-  session: CustomSession | null;
 };
 
-export default function About({ portfolio, session }: AboutProps): JSX.Element {
+export default function About({ portfolio }: AboutProps): JSX.Element {
   const [activeTab, setActiveTab] = useState<TabKey>('education');
   const [showPortfolioModal, setShowPortfolioModal] = useState(false);
   const [selectedPortfolio, setSelectedPortfolio] = useState<Portfolio | null>(
     null
   );
-  const [portfolioItems, setPortfolioItems] = useState<Portfolio[]>(portfolio);
-  const [isLoadingPortfolio, setIsLoadingPortfolio] = useState(false);
+  // Admin-only edit buttons: session is checked client-side so the page
+  // itself can be static (see getStaticProps below) instead of SSR.
+  const [session, setSession] = useState<CustomSession | null>(null);
 
   const activeType = activeTab === 'Project Experience' ? 'project' : activeTab;
   const activeTypeLabel =
@@ -61,30 +58,26 @@ export default function About({ portfolio, session }: AboutProps): JSX.Element {
         : activeType === 'education'
           ? 'Education'
           : 'Experience';
-  const activeItems = portfolioItems.filter((item) => item.type === activeType);
+  const activeItems = portfolio.filter((item) => item.type === activeType);
 
+  // Portfolio items already arrive via getStaticProps; the old effect
+  // re-fetched /api/portfolio on every visit and re-rendered the whole
+  // tab list a second time. Only the admin session is fetched here.
   useEffect(() => {
-    async function fetchPortfolioItems(): Promise<void> {
-      setIsLoadingPortfolio(true);
-
+    async function fetchSession(): Promise<void> {
       try {
-        const response = await fetch('/api/portfolio');
+        const response = await fetch('/api/auth/session');
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch portfolio: ${response.status}`);
-        }
+        if (!response.ok) return;
 
-        const data = (await response.json()) as Portfolio[];
-        setPortfolioItems(data);
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error('Failed to load portfolio data', error);
-      } finally {
-        setIsLoadingPortfolio(false);
+        const data = (await response.json()) as CustomSession;
+        setSession(data);
+      } catch {
+        // Not signed in — admin buttons simply stay hidden.
       }
     }
 
-    void fetchPortfolioItems();
+    void fetchSession();
   }, []);
 
   function handleEdit(portfolio: Portfolio): void {
@@ -265,9 +258,7 @@ export default function About({ portfolio, session }: AboutProps): JSX.Element {
                 </div>
               )}
 
-              {isLoadingPortfolio ? (
-                <p>Loading portfolio data...</p>
-              ) : activeItems.length === 0 ? (
+              {activeItems.length === 0 ? (
                 <p>No {activeTypeLabel.toLowerCase()} data found.</p>
               ) : (
                 activeItems.map((item) => {
@@ -529,21 +520,18 @@ const favoriteTechStack: FavoriteTechStack[] = [
     Icon: SiJavascript
   }
 ];
-import type { GetServerSideProps } from 'next';
+import type { GetStaticProps } from 'next';
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
-  const session = await getServerSession<AuthOptions, CustomSession>(
-    context.req,
-    context.res,
-    authOptions
-  );
-
+// Static (ISR) instead of SSR: the old getServerSideProps ran a session
+// check plus a Firestore read on EVERY visit, which is why entering
+// /about felt slow. Portfolio data refreshes at most every 60s.
+export const getStaticProps: GetStaticProps = async () => {
   const portfolio = await getPortfolio();
 
   return {
     props: {
-      portfolio,
-      session
-    }
+      portfolio
+    },
+    revalidate: 60
   };
 };
