@@ -80,14 +80,25 @@ export function AntigravityBackground(): JSX.Element {
     if (!ctx) return;
 
     const mouse: MouseState = { x: -1000, y: -1000, radius: 140 };
+    // Fewer, slower particles on small screens: the full 100-particle
+    // loop is the main source of jank on phones and low-end devices.
+    const isSmallScreen = window.innerWidth < 768;
     const settings = {
       ...DEFAULT_SETTINGS,
-      count: 100,
-      speed: 0.7,
+      count: isSmallScreen ? 40 : 100,
+      speed: isSmallScreen ? 0.4 : 0.7,
       color: 'rgba(155, 100, 255, 0.65)'
     };
     let animationFrame = 0;
     let particles: AntigravityParticle[] = [];
+
+    const drawFrame = (): void => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const particle of particles) {
+        particle.update(mouse, canvas);
+        particle.draw(ctx, settings.color);
+      }
+    };
 
     const resizeCanvas = (): void => {
       canvas.width = window.innerWidth;
@@ -105,25 +116,40 @@ export function AntigravityBackground(): JSX.Element {
       mouse.y = -1000;
     };
 
+    // Respect prefers-reduced-motion: draw one static frame, no loop.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      resizeCanvas();
+      drawFrame();
+      return;
+    }
+
     const animate = (): void => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const particle of particles) {
-        particle.update(mouse, canvas);
-        particle.draw(ctx, settings.color);
-      }
+      drawFrame();
       animationFrame = requestAnimationFrame(animate);
+    };
+
+    // Pause the loop while the tab is hidden so it stops burning
+    // CPU/GPU (and battery) in the background.
+    const handleVisibilityChange = (): void => {
+      if (document.hidden) {
+        cancelAnimationFrame(animationFrame);
+      } else {
+        animationFrame = requestAnimationFrame(animate);
+      }
     };
 
     resizeCanvas();
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerleave', handlePointerLeave);
     window.addEventListener('resize', resizeCanvas);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     animate();
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('resize', resizeCanvas);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       cancelAnimationFrame(animationFrame);
     };
   }, []);

@@ -17,7 +17,10 @@ export function useNowPlayingTrack(): NowPlayingTrack {
     unknown,
     ValidApiEndpoints
   >('/api/spotify', fetcher, {
-    refreshInterval: 5000
+    // Was 5s: the footer widget re-fetched Spotify and re-rendered on
+    // every page, every 5 seconds, forever. Tracks last minutes, so
+    // 30s is plenty and stops the constant background churn.
+    refreshInterval: 30000
   });
 
   return { track, isLoading };
